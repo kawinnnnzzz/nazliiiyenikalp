@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>For Nazlı</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Great+Vibes&display=swap" rel="stylesheet">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html,body{height:100%;margin:0;overflow:hidden;background:#07020a;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+body{background:radial-gradient(ellipse at 50% 46%,#2b0b24 0%,#12041a 45%,#07020a 80%)}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+#glow{position:fixed;left:50%;top:46%;width:90vmin;height:90vmin;margin:-45vmin 0 0 -45vmin;border-radius:50%;
+ background:radial-gradient(circle,rgba(255,60,130,.32) 0%,rgba(200,20,90,.12) 45%,rgba(255,40,110,0) 70%);
+ opacity:0;animation:gin 1.4s ease .5s forwards,beat 1.9s ease-in-out 1.9s infinite;pointer-events:none}
+#stars{animation:tw 4s ease-in-out infinite alternate}
+@keyframes gin{to{opacity:1}}
+@keyframes beat{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
+@keyframes tw{from{opacity:.55}to{opacity:1}}
+</style>
+</head>
+<body>
+<canvas id="stars"></canvas>
+<div id="glow"></div>
+<canvas id="c"></canvas>
+<script>
+(function(){
+var cv=document.getElementById('c'),ctx=cv.getContext('2d'),sc=document.getElementById('stars'),sx=sc.getContext('2d');
+var W,H,dpr,scale,cx,cy,mob=window.innerWidth<700;
+var ptr={x:-999,y:-999,on:false};
+function stars(){
+ sc.width=W*dpr;sc.height=H*dpr;sx.setTransform(dpr,0,0,dpr,0,0);
+ for(var i=0;i<(mob?90:160);i++){
+  sx.globalAlpha=0.15+Math.random()*0.6;sx.fillStyle=Math.random()<0.3?'#ffb3d1':'#fff';
+  sx.beginPath();sx.arc(Math.random()*W,Math.random()*H,Math.random()*1.2+0.3,0,6.2832);sx.fill();
+ }
+}
+function resize(){
+ dpr=Math.min(window.devicePixelRatio||1,mob?1.5:2);
+ W=window.innerWidth;H=window.innerHeight;
+ cv.width=W*dpr;cv.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);
+ scale=Math.min(W*0.84/32,H*0.6/30);cx=W/2;cy=H*0.46;stars();
+}
+resize();
+
+/* hazır sprite'lar: kasmayı önler */
+function dot(h,l){var c=document.createElement('canvas');c.width=c.height=32;var x=c.getContext('2d');
+ var g=x.createRadialGradient(16,16,0,16,16,16);
+ g.addColorStop(0,'hsla('+h+',100%,'+l+'%,1)');g.addColorStop(.25,'hsla('+h+',100%,'+(l-6)+'%,.55)');g.addColorStop(1,'hsla('+h+',100%,50%,0)');
+ x.fillStyle=g;x.fillRect(0,0,32,32);return c}
+function heartSpr(a,b){var c=document.createElement('canvas');c.width=c.height=64;var x=c.getContext('2d');
+ x.shadowColor='rgba(255,60,140,.9)';x.shadowBlur=8;
+ var g=x.createLinearGradient(0,10,0,56);g.addColorStop(0,a);g.addColorStop(1,b);x.fillStyle=g;x.beginPath();
+ for(var i=0;i<=60;i++){var t=i/60*6.2832,hx=16*Math.pow(Math.sin(t),3),hy=13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t);
+  var px=32+hx*1.45,py=34-(hy+2.5)*1.45;i?x.lineTo(px,py):x.moveTo(px,py)}
+ x.fill();return c}
+var DOTS=[];for(var h=326;h<=360;h+=7)DOTS.push(dot(h,64),dot(h,76));
+var WHITE=dot(335,92),SPK=dot(320,88),NAME=[WHITE,dot(335,86),dot(318,80)];
+var HEARTS=[heartSpr('#ff9ec5','#ff2f7a'),heartSpr('#ffd0e3','#ff5c9d'),heartSpr('#ff7aa8','#d6004f')];
+
+var NH=mob?850:1500,P=[];
+for(var i=0;i<NH;i++){
+ var t=Math.random()*6.2832,hx=16*Math.pow(Math.sin(t),3),hy=13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t);
+ var f=1-Math.pow(Math.random(),3)*0.28,z=(Math.random()-0.5)*12*Math.sqrt(Math.max(0,1-f*f*0.5));
+ P.push({x:hx*f,y:hy*f+2.5,z:z,sx:Math.random()*W,sy:Math.random()*H,d:Math.random()*0.6,
+  ox:0,oy:0,vx:0,vy:0,k:(Math.random()*DOTS.length)|0,s:Math.random()*1.1+0.9});
+}
+
+var Nm=[],ready=false,readyAt=0,tNow=0,halfW=1;
+function buildName(){
+ var c=document.createElement('canvas'),w=900,h=320;c.width=w;c.height=h;
+ var x=c.getContext('2d');x.fillStyle='#fff';x.textAlign='center';x.textBaseline='middle';
+ x.font='230px "Great Vibes",cursive';x.fillText('Nazlı',w/2,h/2+10);
+ var d=x.getImageData(0,0,w,h).data,pts=[],minx=w,maxx=0,miny=h,maxy=0,step=mob?5:4;
+ for(var yy=0;yy<h;yy+=step)for(var xx=0;xx<w;xx+=step){
+  if(d[(yy*w+xx)*4+3]>140){pts.push([xx,yy]);if(xx<minx)minx=xx;if(xx>maxx)maxx=xx;if(yy<miny)miny=yy;if(yy>maxy)maxy=yy}}
+ var bw=maxx-minx,bh=maxy-miny,k=Math.min(W*0.5,scale*18)/bw;halfW=bw*k/2;
+ Nm=pts.map(function(q){return{tx:(q[0]-minx-bw/2)*k,ty:(q[1]-miny-bh/2)*k,d:Math.random()*0.8,
+  ox:0,oy:0,vx:0,vy:0,r:Math.random()*6.28,s:(mob?3.6:4.6)+Math.random()*2.4,a:Math.random()*6.28}});
+ if(!ready){ready=true;readyAt=Math.max(0.5,tNow)}
+}
+var done=false;function once(){if(!done){done=true;buildName()}}
+if(document.fonts&&document.fonts.load){document.fonts.load('100px "Great Vibes"').then(once,once);setTimeout(once,2000)}else once();
+window.addEventListener('resize',function(){resize();if(ready)buildName()});
+
+/* tıklama: kalp patlaması */
+var C=[],R=[],pulse=0;
+function burst(x,y){
+ pulse=1;R.push({x:x,y:y,l:0});
+ for(var i=0;i<16;i++){var a=Math.random()*6.2832,v=60+Math.random()*190;
+  C.push({x:x,y:y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-90,s:14+Math.random()*26,r:(Math.random()-0.5)*0.8,vr:(Math.random()-0.5)*3,l:0,m:1.6+Math.random()*1.2,k:(Math.random()*3)|0})}
+ if(C.length>90)C.splice(0,C.length-90);
+}
+function pos(e){ptr.x=e.clientX;ptr.y=e.clientY;ptr.on=true}
+window.addEventListener('pointermove',pos);
+window.addEventListener('pointerdown',function(e){pos(e);burst(e.clientX,e.clientY)});
+function off(){ptr.on=false;ptr.x=ptr.y=-999}
+window.addEventListener('pointerup',off);window.addEventListener('pointercancel',off);
+
+var F=[];for(var j=0;j<16;j++)F.push({x:Math.random(),y:Math.random(),v:0.03+Math.random()*0.05,s:12+Math.random()*16,p:Math.random()*6.28,a:0.12+Math.random()*0.2,k:(Math.random()*3)|0});
+var O=[];for(var q=0;q<(mob?36:60);q++)O.push({a:Math.random()*6.2832,v:0.5+Math.random()*0.5,r:0.9+Math.random()*0.25,s:2+Math.random()*3});
+var SS=null,nextSS=3;
+
+function ease(x){x=Math.max(0,Math.min(1,x));return 1-Math.pow(1-x,3)}
+function push(p,px,py,Rr,fs){
+ if(!ptr.on)return;var dx=px+p.ox-ptr.x,dy=py+p.oy-ptr.y,d2=dx*dx+dy*dy;
+ if(d2<Rr*Rr&&d2>1){var d=Math.sqrt(d2),fo=(Rr-d)/Rr*fs;p.vx+=dx/d*fo;p.vy+=dy/d*fo}}
+
+var t0=performance.now(),last=t0;
+function frame(now){
+ var t=(now-t0)/1000,dt=Math.min(0.05,(now-last)/1000);last=now;tNow=t;
+ pulse*=Math.exp(-dt*5);
+ ctx.globalCompositeOperation='source-over';ctx.clearRect(0,0,W,H);ctx.globalAlpha=1;
+
+ for(var k=0;k<F.length;k++){var u=F[k];u.y-=u.v*dt;if(u.y<-0.05){u.y=1.05;u.x=Math.random()}
+  ctx.globalAlpha=u.a*Math.min(1,t/2);ctx.drawImage(HEARTS[u.k],u.x*W+Math.sin(t+u.p)*14-u.s/2,u.y*H,u.s,u.s)}
+
+ var beat=1+0.03*Math.sin(t*3.2)+0.015*Math.sin(t*6.4)+0.1*pulse;
+ var th=t*0.65,cs=Math.cos(th),sn=Math.sin(th),tl=0.28,ct=Math.cos(tl),st=Math.sin(tl);
+ ctx.globalCompositeOperation='lighter';
+
+ /* kalp kabuğu */
+ for(var i=0;i<NH;i++){
+  var p=P[i],e=ease((t-p.d)/1.5);
+  var x3=p.x*cs+p.z*sn,z3=-p.x*sn+p.z*cs,y3=p.y-2.5,yy=y3*ct-z3*st,zz=y3*st+z3*ct,pr=70/(70-zz);
+  var px=p.sx+(cx+x3*scale*beat*pr-p.sx)*e,py=p.sy+(cy-yy*scale*beat*pr-p.sy)*e;
+  push(p,px,py,90,6);
+  p.vx+=-p.ox*0.07;p.vy+=-p.oy*0.07;p.vx*=0.86;p.vy*=0.86;p.ox+=p.vx;p.oy+=p.vy;
+  var sz=p.s*pr*(mob?3.4:4.2)*(0.6+0.4*e);
+  var al=(0.35+0.55*((zz+8)/16))*Math.min(1,e*1.6);
+  if(zz>0&&Math.abs(x3)<11&&Math.abs(yy)<5)al*=0.3;
+  ctx.globalAlpha=al;ctx.drawImage(DOTS[p.k],px+p.ox-sz/2,py+p.oy-sz/2,sz,sz);
+ }
+
+ /* yörüngede parıltılar */
+ var oa=Math.min(1,Math.max(0,(t-1.2)/1.2));
+ for(var o=0;o<O.length;o++){var s=O[o];s.a+=s.v*dt;
+  var ox=Math.cos(s.a)*scale*19*s.r,oy=Math.sin(s.a)*scale*4.5*s.r,rot=-0.32;
+  var X=cx+ox*Math.cos(rot)-oy*Math.sin(rot),Y=cy+scale*3+ox*Math.sin(rot)+oy*Math.cos(rot),dep=(Math.sin(s.a)+1)/2;
+  var z=s.s*(0.6+dep*0.8)*(mob?1:1.3)*3;ctx.globalAlpha=oa*(0.25+dep*0.6);
+  ctx.drawImage(SPK,X-z/2,Y-z/2,z,z)}
+
+ /* isim */
+ if(ready){var nt=t-readyAt,sway=Math.sin(t*0.9)*2;
+  for(var n=0;n<Nm.length;n++){var m=Nm[n];if(nt<m.d)continue;var e2=ease((nt-m.d)/1.2);
+   var wv=Math.sin(m.tx*0.045+t*2.4)*(3.2+pulse*5),bx=cx+m.tx+Math.cos(t*1.3+m.a)*1.3,by=cy+m.ty+sway+wv+Math.sin(t*1.7+m.a)*1.2,sxn=cx+(m.r-3.14)*14,syn=cy+Math.sin(m.r*9)*14;
+   var px2=sxn+(bx-sxn)*e2,py2=syn+(by-syn)*e2;
+   push(m,px2,py2,70,5);
+   m.vx+=-m.ox*0.08;m.vy+=-m.oy*0.08;m.vx*=0.85;m.vy*=0.85;m.ox+=m.vx;m.oy+=m.vy;
+   var tw=0.75+0.25*Math.sin(t*3+m.a),sp=((t*0.4)%2.4)-0.7,dd=(m.tx/halfW*0.5+0.5)-sp,sh=Math.exp(-dd*dd*60);
+   var tp=Math.pow(Math.max(0,Math.sin(t*2.4+m.a*3)),14),z2=m.s*(0.9+tw*0.3)*(1+sh*1.2+tp*1.8+pulse*0.4);
+   var ci=sh>0.35?0:Math.min(2,((Math.sin(t*1.5+m.tx*0.04)+1)*1.5)|0);
+   if(sh>0.85&&Math.random()<0.05&&C.length<90)C.push({x:px2,y:py2,vx:(Math.random()-0.5)*30,vy:-30-Math.random()*40,s:8+Math.random()*8,r:0,vr:(Math.random()-0.5)*2,l:0,m:1.2+Math.random(),k:(Math.random()*3)|0});
+   ctx.globalAlpha=Math.min(1,(0.85*tw+sh*0.4+tp*0.3)*e2);ctx.drawImage(NAME[ci],px2+m.ox-z2/2,py2+m.oy-z2/2,z2,z2)}}
+
+ /* kayan yıldız */
+ nextSS-=dt;if(nextSS<=0&&!SS){SS={x:Math.random()*W*0.7,y:Math.random()*H*0.3,vx:420,vy:200,l:0};nextSS=4+Math.random()*4}
+ ctx.globalCompositeOperation='source-over';
+ if(SS){SS.l+=dt;SS.x+=SS.vx*dt;SS.y+=SS.vy*dt;var sa=1-SS.l/1.1;
+  if(sa<=0)SS=null;else{ctx.globalAlpha=sa*0.8;ctx.strokeStyle='#ffd6e8';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(SS.x,SS.y);ctx.lineTo(SS.x-SS.vx*0.12,SS.y-SS.vy*0.12);ctx.stroke()}}
+
+ /* tıklama efektleri */
+ for(var r=R.length-1;r>=0;r--){var rg=R[r];rg.l+=dt;var ra=1-rg.l/0.8;if(ra<=0){R.splice(r,1);continue}
+  ctx.globalAlpha=ra*0.7;ctx.strokeStyle='#ff8fbd';ctx.lineWidth=2;ctx.beginPath();ctx.arc(rg.x,rg.y,rg.l*130,0,6.2832);ctx.stroke()}
+ for(var c=C.length-1;c>=0;c--){var h2=C[c];h2.l+=dt;if(h2.l>=h2.m){C.splice(c,1);continue}
+  h2.vx*=0.97;h2.vy=h2.vy*0.97-60*dt;h2.x+=h2.vx*dt;h2.y+=h2.vy*dt;h2.r+=h2.vr*dt*0.3;
+  var life=h2.l/h2.m,pop=Math.min(1,h2.l*6),sz2=h2.s*(0.5+0.5*pop)*(1-life*0.3);
+  ctx.globalAlpha=Math.min(1,(1-life)*1.6);ctx.save();ctx.translate(h2.x,h2.y);ctx.rotate(h2.r);
+  ctx.drawImage(HEARTS[h2.k],-sz2/2,-sz2/2,sz2,sz2);ctx.restore()}
+ requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
